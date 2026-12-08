@@ -20,6 +20,9 @@ backend/.classpath
 backend/.project
 backend/bin/
 backend/*.iml
+# 로컬 이미지 저장소 (STORAGE_TYPE=local 일 때 업로드된 페이지 사진이 쌓이는 곳)
+backend/data/
+/data/
 
 # --- Frontend (React Native / Expo / Node) ---
 frontend/node_modules/
