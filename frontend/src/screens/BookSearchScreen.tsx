@@ -5,69 +5,83 @@ import {
   StyleSheet,
   TextInput,
   FlatList,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
+  Keyboard,
 } from "react-native";
-import { api } from "../api/client";
 import { Search, Plus } from "lucide-react-native";
 
-interface BookSearchResult {
-  isbn: string;
-  title: string;
-  author: string;
-  thumbnailUrl: string;
-  publisher: string;
-}
+import { addToLibrary as addBookToLibrary, searchBooks } from "../api/books";
+import { getErrorMessage } from "../api/client";
+import type { BookSearchResult } from "../api/types";
+import BookCover from "../components/BookCover";
+import type { RootStackScreenProps } from "../navigation/types";
+import { colors } from "../theme";
+import { notify } from "../utils/dialogs";
 
 /**
  * 도서 검색 화면
  * 카카오 검색 API를 통해 책을 검색하고 서재에 추가합니다.
  */
-export default function BookSearchScreen({ navigation }: any) {
+export default function BookSearchScreen({ navigation }: RootStackScreenProps<"BookSearch">) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<BookSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  /** 검색을 한 번이라도 했는가 ("검색 결과가 없습니다"를 처음부터 보여주지 않기 위함) */
+  const [searched, setSearched] = useState(false);
+  /** 서재에 추가하는 중인 책의 ISBN (같은 책을 연달아 누르는 것을 막습니다) */
+  const [addingIsbn, setAddingIsbn] = useState<string | null>(null);
 
   const onSearch = async () => {
-    if (!query.trim()) return;
+    const keyword = query.trim();
+    if (!keyword) return;
+    Keyboard.dismiss();
     try {
       setLoading(true);
-      const { data } = await api.get<BookSearchResult[]>(`/api/books/search?query=${query}`);
-      setResults(data);
+      setResults(await searchBooks(keyword));
+      setSearched(true);
     } catch (e) {
-      console.error("검색 실패:", e);
-      Alert.alert("에러", "도서 검색에 실패했습니다.");
+      notify("에러", getErrorMessage(e, "도서 검색에 실패했습니다."));
     } finally {
       setLoading(false);
     }
   };
 
   const addToLibrary = async (book: BookSearchResult) => {
+    if (addingIsbn) return;
+    setAddingIsbn(book.isbn);
     try {
-      await api.post("/api/books/library", book);
-      Alert.alert("성공", "내 서재에 추가되었습니다.", [
-        { text: "확인", onPress: () => navigation.goBack() },
-      ]);
-    } catch (e: any) {
-      const msg = e?.response?.data?.message ?? "서재 추가 중 오류가 발생했습니다.";
-      Alert.alert("알림", msg);
+      await addBookToLibrary(book);
+      // 서재 화면은 돌아갈 때 목록을 다시 불러옵니다.
+      navigation.goBack();
+    } catch (e) {
+      notify("알림", getErrorMessage(e, "서재 추가 중 오류가 발생했습니다."));
+    } finally {
+      setAddingIsbn(null);
     }
   };
 
   const renderItem = ({ item }: { item: BookSearchResult }) => (
     <View style={styles.resultCard}>
-      <Image source={{ uri: item.thumbnailUrl }} style={styles.thumbnail} />
+      <BookCover uri={item.thumbnailUrl} style={styles.thumbnail} />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-        <Text style={styles.author}>{item.author} | {item.publisher}</Text>
+        <Text style={styles.author} numberOfLines={1}>
+          {[item.author, item.publisher].filter(Boolean).join(" | ")}
+        </Text>
       </View>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.addButton}
         onPress={() => addToLibrary(item)}
+        disabled={addingIsbn !== null}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title} 서재에 추가`}
       >
-        <Plus color="#8E806A" size={24} />
+        {addingIsbn === item.isbn ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <Plus color="#8E806A" size={24} />
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -80,10 +94,12 @@ export default function BookSearchScreen({ navigation }: any) {
         <TextInput
           style={styles.input}
           placeholder="책 제목 또는 저자를 입력하세요"
+          placeholderTextColor="#999"
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={onSearch}
           returnKeyType="search"
+          autoFocus
         />
         <TouchableOpacity style={styles.searchBtn} onPress={onSearch}>
           <Text style={styles.searchBtnText}>검색</Text>
@@ -98,8 +114,9 @@ export default function BookSearchScreen({ navigation }: any) {
           keyExtractor={(item) => item.isbn}
           renderItem={renderItem}
           contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
-            query ? <Text style={styles.empty}>검색 결과가 없습니다.</Text> : null
+            searched ? <Text style={styles.empty}>검색 결과가 없습니다.</Text> : null
           }
         />
       )}
@@ -126,6 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     fontSize: 14,
+    color: "#1F1F1F",
   },
   searchBtn: { marginLeft: 12 },
   searchBtnText: { color: "#8E806A", fontWeight: "700" },
@@ -147,6 +165,6 @@ const styles = StyleSheet.create({
   info: { flex: 1, marginLeft: 12, gap: 4 },
   title: { fontSize: 15, fontWeight: "600", color: "#1F1F1F" },
   author: { fontSize: 13, color: "#666" },
-  addButton: { padding: 8 },
+  addButton: { padding: 8, minWidth: 40, alignItems: "center" },
   empty: { textAlign: "center", marginTop: 40, color: "#999" },
 });
