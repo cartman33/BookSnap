@@ -37,8 +37,14 @@ public class Record {
   @Column(name = "page_number")
   private Integer pageNumber;    // 책의 페이지 번호
 
+  /**
+   * 원본 페이지 사진의 저장소 객체 키입니다. (예: users/1/2026/12/0f3c....jpg)
+   *
+   * <p>SRS 스키마의 image_url 컬럼을 그대로 쓰지만, 전체 URL이 아니라 키만 저장합니다.
+   * S3 버킷을 비공개로 두고 조회할 때마다 만료 시간이 있는 URL을 새로 만들어 주기 때문입니다.
+   */
   @Column(name = "image_url", length = 500)
-  private String imageUrl;       // AWS S3에 저장된 이미지 URL
+  private String imageKey;
 
   @Lob
   @Column(name = "extracted_text", columnDefinition = "TEXT")
@@ -47,10 +53,10 @@ public class Record {
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;     // 기록 생성 일시
 
-  public Record(UserBook userBook, Integer pageNumber, String imageUrl, String extractedText) {
+  public Record(UserBook userBook, Integer pageNumber, String imageKey, String extractedText) {
     this.userBook = userBook;
     this.pageNumber = pageNumber;
-    this.imageUrl = imageUrl;
+    this.imageKey = imageKey;
     this.extractedText = extractedText;
   }
 
@@ -59,5 +65,13 @@ public class Record {
     if (createdAt == null) {
       createdAt = Instant.now();
     }
+  }
+
+  /**
+   * 페이지 번호와 문장을 수정합니다. 사진과 생성 일시는 바뀌지 않습니다.
+   */
+  public void update(Integer pageNumber, String extractedText) {
+    this.pageNumber = pageNumber;
+    this.extractedText = extractedText;
   }
 }

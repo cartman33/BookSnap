@@ -40,5 +40,14 @@ public class AuthController {
     AuthService.TokenPair pair = authService.login(req.email(), req.password());
     return ResponseEntity.ok(new TokenResponse(pair.accessToken(), pair.refreshToken()));
   }
-}
 
+  /**
+   * Refresh Token으로 Access/Refresh 토큰을 다시 발급합니다.
+   * Access Token이 만료돼 401을 받은 앱이 호출합니다.
+   */
+  @PostMapping("/refresh")
+  public ResponseEntity<TokenResponse> refresh(@Valid @RequestBody RefreshRequest req) {
+    AuthService.TokenPair pair = authService.refresh(req.refreshToken());
+    return ResponseEntity.ok(new TokenResponse(pair.accessToken(), pair.refreshToken()));
+  }
+}

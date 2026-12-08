@@ -1,78 +1,82 @@
 package com.booksnap.book.service;
 
-import com.booksnap.book.domain.Book;
-import com.booksnap.book.domain.BookRepository;
-import com.booksnap.book.domain.BookStatus;
-import com.booksnap.book.domain.UserBook;
-import com.booksnap.book.domain.UserBookRepository;
+import com.booksnap.book.domain.Isbn;
 import com.booksnap.book.infrastructure.KakaoBookApiClient;
-import com.booksnap.user.domain.User;
+import com.booksnap.book.web.BookSearchResponse;
+import com.booksnap.common.exception.ApiException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClientException;
 
 /**
- * 도서 검색 및 내 서재 관리를 담당하는 서비스 클래스입니다.
+ * 카카오 도서 검색 API를 통한 도서 검색을 담당하는 서비스 클래스입니다.
  */
 @Service
 public class BookSearchService {
 
   private final KakaoBookApiClient kakaoBookApiClient;
-  private final BookRepository bookRepository;
-  private final UserBookRepository userBookRepository;
 
-  public BookSearchService(
-      KakaoBookApiClient kakaoBookApiClient,
-      BookRepository bookRepository,
-      UserBookRepository userBookRepository) {
+  public BookSearchService(KakaoBookApiClient kakaoBookApiClient) {
     this.kakaoBookApiClient = kakaoBookApiClient;
-    this.bookRepository = bookRepository;
-    this.userBookRepository = userBookRepository;
   }
 
   /**
    * 외부 API를 통해 도서를 검색합니다.
    */
-  public List<BookResponse> search(String query) {
-    List<Map<String, Object>> documents = kakaoBookApiClient.searchBooks(query);
-    return documents.stream()
-        .map(doc -> new BookResponse(
-            (String) doc.get("isbn"),
-            (String) doc.get("title"),
-            ((List<String>) doc.get("authors")).stream().collect(Collectors.joining(", ")),
-            (String) doc.get("thumbnail"),
-            (String) doc.get("publisher")
-        ))
-        .collect(Collectors.toList());
+  public List<BookSearchResponse> search(String query) {
+    String keyword = query == null ? "" : query.trim();
+    if (keyword.isEmpty()) {
+      return List.of();
+    }
+
+    List<Map<String, Object>> documents;
+    try {
+      documents = kakaoBookApiClient.searchBooks(keyword);
+    } catch (WebClientException e) {
+      // 카카오 REST API 키가 없거나 틀린 경우(401), 할당량 초과, 네트워크 오류 등
+      throw ApiException.badGateway("도서 검색 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.", e);
+    }
+
+    List<BookSearchResponse> results = new ArrayList<>();
+    Set<String> seenIsbns = new HashSet<>();
+    for (Map<String, Object> doc : documents) {
+      String isbn = Isbn.normalizeOrNull(asString(doc.get("isbn")));
+      String title = asString(doc.get("title"));
+      // ISBN이 없는 결과는 서재에 담을 수 없으므로 건너뛰고, 같은 ISBN이 두 번 나오면 한 번만 보여줍니다.
+      if (isbn == null || title == null || title.isBlank() || !seenIsbns.add(isbn)) {
+        continue;
+      }
+      results.add(
+          new BookSearchResponse(
+              isbn,
+              title,
+              joinAuthors(doc.get("authors")),
+              blankToNull(asString(doc.get("thumbnail"))),
+              blankToNull(asString(doc.get("publisher")))));
+    }
+    return results;
   }
 
-  /**
-   * 검색된 도서를 내 서재에 등록합니다.
-   */
-  @Transactional
-  public void addToLibrary(User user, BookRequest req) {
-    // 1. 도서 메타데이터가 없으면 새로 저장
-    Book book = bookRepository.findById(req.isbn())
-        .orElseGet(() -> bookRepository.save(new Book(
-            req.isbn(),
-            req.title(),
-            req.author(),
-            req.thumbnailUrl(),
-            req.publisher()
-        )));
-
-    // 2. 이미 서재에 등록되어 있는지 확인
-    userBookRepository.findByUserAndBook(user, book)
-        .ifPresent(ub -> {
-          throw new IllegalArgumentException("이미 서재에 등록된 도서입니다.");
-        });
-
-    // 3. 서재에 추가
-    userBookRepository.save(new UserBook(user, book, BookStatus.READING));
+  private static String joinAuthors(Object authors) {
+    if (authors instanceof List<?> list) {
+      return list.stream()
+          .filter(author -> author != null)
+          .map(String::valueOf)
+          .collect(Collectors.joining(", "));
+    }
+    return "";
   }
 
-  public record BookResponse(String isbn, String title, String author, String thumbnailUrl, String publisher) {}
-  public record BookRequest(String isbn, String title, String author, String thumbnailUrl, String publisher) {}
+  private static String asString(Object value) {
+    return value == null ? null : String.valueOf(value);
+  }
+
+  private static String blankToNull(String value) {
+    return (value == null || value.isBlank()) ? null : value;
+  }
 }

@@ -1,6 +1,7 @@
 package com.booksnap.auth.service;
 
 import com.booksnap.auth.jwt.JwtTokenProvider;
+import com.booksnap.common.exception.ApiException;
 import com.booksnap.user.domain.User;
 import com.booksnap.user.domain.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,9 +40,7 @@ public class AuthService {
     User user = userRepository.save(User.local(email, passwordHash, nickname));
 
     // 3. Access/Refresh 토큰 생성
-    String accessToken = jwtTokenProvider.createAccessToken(user.getId());
-    String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
-    return new TokenPair(accessToken, refreshToken);
+    return issueTokens(user.getId());
   }
 
   /**
@@ -61,8 +60,29 @@ public class AuthService {
     }
 
     // 3. 토큰 생성 및 반환
-    String accessToken = jwtTokenProvider.createAccessToken(user.getId());
-    String refreshToken = jwtTokenProvider.createRefreshToken(user.getId());
+    return issueTokens(user.getId());
+  }
+
+  /**
+   * Refresh Token을 확인하여 새 토큰 쌍을 발급합니다.
+   * 토큰이 만료됐거나 위조됐거나, 그 사이 사용자가 삭제된 경우 401을 반환합니다.
+   */
+  @Transactional(readOnly = true)
+  public TokenPair refresh(String refreshToken) {
+    Long userId =
+        jwtTokenProvider
+            .parseRefreshTokenUserId(refreshToken)
+            .orElseThrow(() -> ApiException.unauthorized("로그인이 만료되었습니다. 다시 로그인해 주세요."));
+
+    if (!userRepository.existsById(userId)) {
+      throw ApiException.unauthorized("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+    }
+    return issueTokens(userId);
+  }
+
+  private TokenPair issueTokens(Long userId) {
+    String accessToken = jwtTokenProvider.createAccessToken(userId);
+    String refreshToken = jwtTokenProvider.createRefreshToken(userId);
     return new TokenPair(accessToken, refreshToken);
   }
 
@@ -71,4 +91,3 @@ public class AuthService {
    */
   public record TokenPair(String accessToken, String refreshToken) {}
 }
-

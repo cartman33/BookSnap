@@ -1,0 +1,29 @@
+# 테스트 프로필: MySQL 대신 인메모리 H2, 로컬 디스크 저장소, mock OCR을 씁니다.
+# 외부 서비스(MySQL, AWS, Google, Kakao) 없이 `mvn test` 만으로 전체 흐름을 검증합니다.
+spring:
+  datasource:
+    url: jdbc:h2:mem:booksnap;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+booksnap:
+  jwt:
+    issuer: booksnap-test
+    # Base64로 인코딩한 41바이트 테스트용 키
+    secret: Ym9va3NuYXAtdGVzdC1zZWNyZXQtYm9va3NuYXAtdGVzdC1zZWNyZXQ=
+    access-token-ttl-seconds: 3600
+    refresh-token-ttl-seconds: 1209600
+  storage:
+    type: local
+    local:
+      dir: ${java.io.tmpdir}/booksnap-test-images
+      url-ttl-seconds: 600
+      public-base-url: ""
+  ocr:
+    provider: mock

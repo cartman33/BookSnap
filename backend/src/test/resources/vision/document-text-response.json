@@ -1,0 +1,65 @@
+{
+  "responses": [
+    {
+      "textAnnotations": [
+        {"locale": "ko", "description": "오늘도 읽었다.\n좋은 문장은 남는다\ninter-\nnational edition\n42\n", "boundingPoly": {"vertices": [{"y": 150}, {"x": 1010, "y": 150}, {"x": 1010, "y": 1440}, {"y": 1440}]}}
+      ],
+      "fullTextAnnotation": {
+        "pages": [
+          {
+            "property": {"detectedLanguages": [{"languageCode": "ko", "confidence": 0.82}]},
+            "width": 1000,
+            "height": 1500,
+            "blocks": [
+              {
+                "paragraphs": [
+                  {
+                    "words": [
+                      {"boundingBox": {"vertices": [{"x": 100, "y": 150}, {"x": 220, "y": 150}, {"x": 220, "y": 200}, {"x": 100, "y": 200}]}, "symbols": [{"text": "오", "confidence": 0.99}, {"text": "늘", "confidence": 0.99}, {"text": "도", "confidence": 0.99, "property": {"detectedBreak": {"type": "SPACE"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 240, "y": 150}, {"x": 400, "y": 150}, {"x": 400, "y": 200}, {"x": 240, "y": 200}]}, "symbols": [{"text": "읽", "confidence": 0.99}, {"text": "었", "confidence": 0.99}, {"text": "다", "confidence": 0.99}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 400, "y": 150}, {"x": 415, "y": 150}, {"x": 415, "y": 200}, {"x": 400, "y": 200}]}, "symbols": [{"text": ".", "confidence": 0.99, "property": {"detectedBreak": {"type": "EOL_SURE_SPACE"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 100, "y": 230}, {"x": 320, "y": 230}, {"x": 320, "y": 280}, {"x": 100, "y": 280}]}, "symbols": [{"text": "좋", "confidence": 0.99}, {"text": "은", "confidence": 0.99, "property": {"detectedBreak": {"type": "SPACE"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 340, "y": 230}, {"x": 500, "y": 230}, {"x": 500, "y": 280}, {"x": 340, "y": 280}]}, "symbols": [{"text": "문", "confidence": 0.99}, {"text": "장", "confidence": 0.99}, {"text": "은", "confidence": 0.99, "property": {"detectedBreak": {"type": "SPACE"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 520, "y": 230}, {"x": 630, "y": 230}, {"x": 630, "y": 280}, {"x": 520, "y": 280}]}, "symbols": [{"text": "남", "confidence": 0.99}, {"text": "는", "confidence": 0.99}, {"text": "다", "confidence": 0.99, "property": {"detectedBreak": {"type": "LINE_BREAK"}}}], "confidence": 0.98}
+                    ],
+                    "confidence": 0.97
+                  }
+                ],
+                "blockType": "TEXT",
+                "confidence": 0.97
+              },
+              {
+                "paragraphs": [
+                  {
+                    "words": [
+                      {"boundingBox": {"vertices": [{"y": 900}, {"x": 150, "y": 900}, {"x": 150, "y": 950}, {"y": 950}]}, "symbols": [{"text": "i", "confidence": 0.99}, {"text": "n", "confidence": 0.99}, {"text": "t", "confidence": 0.99}, {"text": "e", "confidence": 0.99}, {"text": "r", "confidence": 0.99, "property": {"detectedBreak": {"type": "HYPHEN"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 100, "y": 980}, {"x": 330, "y": 980}, {"x": 330, "y": 1030}, {"x": 100, "y": 1030}]}, "symbols": [{"text": "n", "confidence": 0.99}, {"text": "a", "confidence": 0.99}, {"text": "t", "confidence": 0.99}, {"text": "i", "confidence": 0.99}, {"text": "o", "confidence": 0.99}, {"text": "n", "confidence": 0.99}, {"text": "a", "confidence": 0.99}, {"text": "l", "confidence": 0.99, "property": {"detectedBreak": {"type": "SPACE"}}}], "confidence": 0.98},
+                      {"boundingBox": {"vertices": [{"x": 350, "y": 980}, {"x": 1010, "y": 980}, {"x": 1010, "y": 1030}, {"x": 350, "y": 1030}]}, "symbols": [{"text": "e", "confidence": 0.99}, {"text": "d", "confidence": 0.99}, {"text": "i", "confidence": 0.99}, {"text": "t", "confidence": 0.99}, {"text": "i", "confidence": 0.99}, {"text": "o", "confidence": 0.99}, {"text": "n", "confidence": 0.99, "property": {"detectedBreak": {"type": "LINE_BREAK"}}}], "confidence": 0.98}
+                    ],
+                    "confidence": 0.97
+                  }
+                ],
+                "blockType": "TEXT",
+                "confidence": 0.97
+              },
+              {
+                "paragraphs": [
+                  {
+                    "words": [
+                      {"boundingBox": {"vertices": [{"x": 480, "y": 1400}, {"x": 520, "y": 1400}, {"x": 520, "y": 1440}, {"x": 480, "y": 1440}]}, "symbols": [{"text": "4", "confidence": 0.99}, {"text": "2", "confidence": 0.99}], "confidence": 0.98}
+                    ],
+                    "confidence": 0.97
+                  }
+                ],
+                "blockType": "TEXT",
+                "confidence": 0.97
+              }
+            ],
+            "confidence": 0.97
+          }
+        ],
+        "text": "오늘도 읽었다.\n좋은 문장은 남는다\ninter-\nnational edition\n42\n"
+      }
+    }
+  ]
+}

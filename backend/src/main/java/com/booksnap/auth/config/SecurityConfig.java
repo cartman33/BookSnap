@@ -2,6 +2,7 @@ package com.booksnap.auth.config;
 
 import com.booksnap.auth.jwt.JwtAuthenticationFilter;
 import com.booksnap.auth.jwt.JwtTokenProvider;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -35,12 +36,20 @@ public class SecurityConfig {
 
             // 3. API 접근 권한 설정
             .authorizeHttpRequests(auth -> auth
-                    // 인증이 필요 없는 경로 설정 (회원가입, 로그인, 헬스체크 등)
+                    // 에러 디스패치(/error)는 막지 않습니다. 막으면 서버 오류가 전부 401로 바뀌어 보입니다.
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                    // 인증이 필요 없는 경로 설정 (회원가입, 로그인, 토큰 갱신, 헬스체크 등)
                     .requestMatchers("/api/auth/**", "/actuator/**").permitAll()
+                    // 로컬 저장소의 이미지 URL은 토큰 대신 URL에 포함된 서명으로 검증합니다. (S3 presigned URL과 같은 방식)
+                    .requestMatchers("/files/**").permitAll()
                     // 그 외 모든 요청은 인증된 사용자만 접근 가능
                     .anyRequest().authenticated()
             )
-            // 4. JWT 인증 필터를 UsernamePasswordAuthenticationFilter 이전에 추가합니다.
+
+            // 4. 인증되지 않은 요청에는 403 대신 401(JSON)로 응답합니다.
+            .exceptionHandling(ex -> ex.authenticationEntryPoint(new RestAuthenticationEntryPoint()))
+
+            // 5. JWT 인증 필터를 UsernamePasswordAuthenticationFilter 이전에 추가합니다.
             .addFilterBefore(
                 new JwtAuthenticationFilter(jwtTokenProvider),
                 UsernamePasswordAuthenticationFilter.class);
